@@ -4,6 +4,19 @@ All notable changes to this project will be documented in this file.
 
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [0.4.9](https://github.com/doug-hawley/monorepo-build-release-plugin/compare/v0.4.8...v0.4.9) (2026-12-02)
+
+
+### Bug Fixes
+
+* reject malformed version strings with multiple leading 'v' characters ([7c4d36b](https://github.com/doug-hawley/monorepo-build-release-plugin/commit/7c4d36bb17b4401be46eb2ac00f507e3c00e57cc)), closes [#214](https://github.com/doug-hawley/monorepo-build-release-plugin/issues/214)
+* treat root-level build configuration changes as affecting all projects ([fb0cc93](https://github.com/doug-hawley/monorepo-build-release-plugin/commit/fb0cc93fe29186e56484d5db437ee6372ea3901d)), closes [#205](https://github.com/doug-hawley/monorepo-build-release-plugin/issues/205)
+
+
+### Documentation
+
+* fix stale tag-prefix derivation example in README ([a3bef9e](https://github.com/doug-hawley/monorepo-build-release-plugin/commit/a3bef9e39fb1693f1f14a35205c66b2e74527e34)), closes [#224](https://github.com/doug-hawley/monorepo-build-release-plugin/issues/224)
+
 ## [0.4.8](https://github.com/doug-hawley/monorepo-build-release-plugin/compare/v0.4.7...v0.4.8) (2026-11-11)
 
 
