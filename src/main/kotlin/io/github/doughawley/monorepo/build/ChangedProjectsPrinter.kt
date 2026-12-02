@@ -15,11 +15,16 @@ class ChangedProjectsPrinter {
      *
      * @param header The first line of the report (e.g. "Changed projects:" or "Changed projects (since abc123):")
      * @param monorepoProjects All monorepo projects with their metadata and change information
+     * @param allAffectedProjects The actual affected-set `buildChanged`/`releaseChanged` will use. When this is
+     *        larger than what the dependency graph alone would show — i.e. a root-level build-configuration
+     *        change forced every project to be treated as affected (see issue #205) — a trailing note is
+     *        appended so the report doesn't understate what will actually be built/released.
      * @return The formatted report string ready to be passed to a logger
      */
     fun buildReport(
         header: String,
-        monorepoProjects: MonorepoProjects
+        monorepoProjects: MonorepoProjects,
+        allAffectedProjects: Set<String> = emptySet()
     ): String {
         val changedProjectPaths = monorepoProjects.getChangedProjectPaths().toSet()
         if (changedProjectPaths.isEmpty()) {
@@ -56,6 +61,14 @@ class ChangedProjectsPrinter {
                 val annotation = if (via.isNotEmpty()) "  (affected via $via)" else ""
                 sb.appendLine("  ${displayPath(projectPath).padEnd(maxPathLen)}$annotation")
             }
+        }
+
+        if (":" in directlyChangedPaths && allAffectedProjects.isNotEmpty()) {
+            sb.appendLine()
+            sb.appendLine(
+                "Root-level build configuration changed — all ${allAffectedProjects.size} " +
+                "project(s) will be treated as affected for buildChanged/releaseChanged."
+            )
         }
 
         return sb.toString().trimEnd()

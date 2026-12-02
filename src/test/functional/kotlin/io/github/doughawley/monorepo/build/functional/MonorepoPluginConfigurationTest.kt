@@ -2,6 +2,7 @@ package io.github.doughawley.monorepo.build.functional
 
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.collections.shouldContainAll
 import io.kotest.matchers.collections.shouldNotContain
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
@@ -189,6 +190,72 @@ class MonorepoPluginConfigurationTest : FunSpec({
         // then: the user is warned that detection may be incomplete for the cycle
         result.task(":printChanged")?.outcome shouldBe TaskOutcome.SUCCESS
         result.output shouldContain "Dependency cycle detected"
+    }
+
+    // --- Root-level build configuration (issue #205) ---
+    // Root-level files matching RootChangeImpactResolver's built-in allow-list mark every
+    // project as affected. additionalRootAffectsAllPatterns extends that list for non-standard
+    // setups (e.g. a composite-build convention-plugin directory other than buildSrc).
+
+    test("additionalRootAffectsAllPatterns extends the built-in allow-list") {
+        // given: :api and :core, with a custom root pattern for a "build-logic" directory
+        val projectDir = testProjectListener.getTestProjectDir()
+        val project = TestProjectBuilder(projectDir)
+            .withSubproject("api")
+            .withSubproject("core")
+            .applyPlugin()
+            .withRemote()
+            .build()
+        val rootBuild = java.io.File(projectDir, "build.gradle.kts")
+        rootBuild.writeText(
+            rootBuild.readText().replace(
+                "monorepo {",
+                "monorepo {\n    build {\n        additionalRootAffectsAllPatterns = listOf(\"build-logic/.*\")\n    }"
+            )
+        )
+        project.initGit()
+        project.commitAll("Initial commit")
+        project.pushToRemote()
+
+        // when: a file under the custom pattern changes at root — not covered by the built-in list
+        project.createNewFile("build-logic/src/main/kotlin/Convention.kt", "// convention plugin")
+        project.commitAll("Change build-logic")
+        val result = project.runTask("buildChanged")
+
+        // then: both projects are built, since the custom pattern triggered all-affected
+        result.task(":buildChanged")?.outcome shouldBe TaskOutcome.SUCCESS
+        result.output shouldContain "Root-level build configuration changed"
+        result.extractBuiltProjects() shouldContainAll setOf(":api", ":core")
+    }
+
+    test("a root file matching neither the default list nor additionalRootAffectsAllPatterns does not trigger all-affected") {
+        // given: same custom pattern as above, but the changed root file doesn't match it or the defaults
+        val projectDir = testProjectListener.getTestProjectDir()
+        val project = TestProjectBuilder(projectDir)
+            .withSubproject("api")
+            .withSubproject("core")
+            .applyPlugin()
+            .withRemote()
+            .build()
+        val rootBuild = java.io.File(projectDir, "build.gradle.kts")
+        rootBuild.writeText(
+            rootBuild.readText().replace(
+                "monorepo {",
+                "monorepo {\n    build {\n        additionalRootAffectsAllPatterns = listOf(\"build-logic/.*\")\n    }"
+            )
+        )
+        project.initGit()
+        project.commitAll("Initial commit")
+        project.pushToRemote()
+
+        // when: an unrelated root file changes
+        project.createNewFile("CODEOWNERS", "* @doug-hawley")
+        project.commitAll("Add CODEOWNERS")
+        val result = project.runTask("buildChanged")
+
+        // then: nothing is built
+        result.task(":buildChanged")?.outcome shouldBe TaskOutcome.SUCCESS
+        result.output shouldContain "No projects have changed - nothing to build"
     }
 
     test("plugin fails with helpful error when not inside a git repository") {

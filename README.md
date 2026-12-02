@@ -396,6 +396,7 @@ jobs:
 | `lastSuccessfulBuildTag` | String | `"monorepo/last-successful-build"` | Tag name used as the anchor for change detection; updated automatically after successful builds |
 | `includeUntracked` | Boolean | `true` | Whether to include untracked, staged, and working-tree files in detection |
 | `excludePatterns` | List\<String\> | `[]` | Regex patterns for files to exclude globally across all projects |
+| `additionalRootAffectsAllPatterns` | List\<String\> | `[]` | Extra regex patterns (beyond the built-in default list, see [Root project always shows as changed](#root-project-always-shows-as-changed)) for root-level files that should mark every project as affected |
 
 ### `monorepoProject { build { } }`
 
@@ -459,7 +460,11 @@ Check your `excludePatterns` configuration - you may be inadvertently excluding 
 
 ### Root project always shows as changed
 
-This is expected if files in the root directory (outside of subproject directories) have changed. To prevent this, ensure all code is within subproject directories.
+This is expected if files in the root directory (outside of subproject directories) have changed.
+
+If one of those files is Gradle build configuration — `settings.gradle(.kts)`, the root `build.gradle(.kts)`, `gradle.properties`, `gradle/libs.versions.toml`, `buildSrc/**`, or `gradle/wrapper/**` — the plugin treats **every** project as affected for `buildChanged`/`releaseChanged`, since a change to any of these can affect every subproject's build and there's no reliable way to scope it more narrowly from a static, non-resolving change-detection pass. `printChanged` calls this out explicitly in its report.
+
+Other root-level files (README, CI config, docs, etc.) do not trigger this and remain cosmetic-only. Use `additionalRootAffectsAllPatterns` to extend the built-in list for non-standard setups — e.g. a composite-build convention-plugin directory other than `buildSrc`, or an additional version catalog.
 
 ## Support & Contributions
 

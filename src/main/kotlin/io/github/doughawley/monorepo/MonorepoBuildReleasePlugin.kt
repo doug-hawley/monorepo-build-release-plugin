@@ -5,6 +5,7 @@ import io.github.doughawley.monorepo.build.git.LastSuccessfulBuildTagUpdater
 import io.github.doughawley.monorepo.build.domain.MonorepoProjects
 import io.github.doughawley.monorepo.build.domain.ProjectFileMapper
 import io.github.doughawley.monorepo.build.domain.ProjectMetadataFactory
+import io.github.doughawley.monorepo.build.domain.RootChangeImpactResolver
 import io.github.doughawley.monorepo.build.git.GitChangedFilesDetector
 import io.github.doughawley.monorepo.build.git.GitRepository
 import io.github.doughawley.monorepo.build.task.PrintChangedProjectsTask
@@ -472,20 +473,49 @@ class MonorepoBuildReleasePlugin : Plugin<Project> {
         extension.monorepoProjects = monorepoProjects
 
         val allAffectedProjects = timed(logger, "Affected-set filtering") {
-            monorepoProjects.getChangedProjectPaths()
-                .filter { path ->
-                    path != ":" && hasBuildFile(project.rootProject, path).also { hasBuild ->
-                        if (!hasBuild) {
-                            logger.debug("Excluding $path from affected projects: no build file found")
-                        }
-                    }
-                }
-                .toSet()
+            computeAffectedProjects(project.rootProject, monorepoProjects, extension.additionalRootAffectsAllPatterns, logger)
         }
         extension.allAffectedProjects = allAffectedProjects
 
         logger.info("Changed files count: ${changedFiles.size}")
         logger.info("All affected projects (including dependents): ${allAffectedProjects.joinToString(", ").ifEmpty { "none" }}")
+    }
+
+    /**
+     * Computes the set of affected project paths, treating every project as affected when a
+     * root-level change matches [RootChangeImpactResolver]'s build-configuration allow-list
+     * (e.g. settings.gradle.kts, a version catalog, buildSrc) — see issue #205.
+     */
+    private fun computeAffectedProjects(
+        rootProject: Project,
+        monorepoProjects: MonorepoProjects,
+        extraRootAffectsAllPatterns: List<String>,
+        logger: Logger
+    ): Set<String> {
+        val changedPaths = monorepoProjects.getChangedProjectPaths()
+        val rootMetadata = monorepoProjects.findProjectByName(":")
+        val triggeringRootFiles = RootChangeImpactResolver.triggeringFiles(
+            rootMetadata?.changedFiles.orEmpty(),
+            extraRootAffectsAllPatterns
+        )
+
+        if (triggeringRootFiles.isNotEmpty()) {
+            logger.lifecycle(
+                "Root-level build configuration changed (${triggeringRootFiles.joinToString(", ")}) — " +
+                "treating all projects as affected."
+            )
+        }
+
+        val candidatePaths = if (triggeringRootFiles.isNotEmpty()) monorepoProjects.getAllProjectPaths() else changedPaths
+        return candidatePaths
+            .filter { path ->
+                path != ":" && hasBuildFile(rootProject, path).also { hasBuild ->
+                    if (!hasBuild) {
+                        logger.debug("Excluding $path from affected projects: no build file found")
+                    }
+                }
+            }
+            .toSet()
     }
 
     /**

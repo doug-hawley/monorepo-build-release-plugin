@@ -76,6 +76,36 @@ class ReleaseChangedFunctionalTest : FunSpec({
     }
 
     // ─────────────────────────────────────────────────────────────
+    // Root-level build configuration (issue #205)
+    //
+    // Previously a root-level-only change (a file outside any subproject directory) mapped to
+    // the root project and was always dropped from the affected set, so releaseChanged logged
+    // "No projects have changed" and still force-advanced the last-successful-build tag —
+    // silently dropping the change forever. Now a root-level file matching
+    // RootChangeImpactResolver's build-configuration allow-list (e.g. a version catalog) marks
+    // every opted-in project as affected, so releases actually happen.
+    // ─────────────────────────────────────────────────────────────
+
+    test("creates release branches for opted-in projects when only a root-level version catalog changes") {
+        // given: no subproject file changes at all — only a root-level build-configuration file
+        val project = StandardReleaseTestProject.createMultiProjectAndInitialize(testListener.getTestProjectDir())
+        project.createTag("monorepo/last-successful-build")
+        project.pushTag("monorepo/last-successful-build")
+        project.modifyFile("gradle/libs.versions.toml", "[versions]\nfoo = \"1.0.0\"\n")
+        project.commitAll("Bump a library version in the catalog")
+
+        // when
+        val result = project.runTask("releaseChanged")
+
+        // then: previously this would have logged "No projects have changed" and done nothing
+        // but advance the tag; now both opted-in projects are released
+        result.task(":releaseChanged")?.outcome shouldBe TaskOutcome.SUCCESS
+        result.output shouldContain "Root-level build configuration changed"
+        project.remoteBranches() shouldContain "release/app/v0.1.x"
+        project.remoteBranches() shouldContain "release/lib/v0.1.x"
+    }
+
+    // ─────────────────────────────────────────────────────────────
     // Single project changed — creates branch (no tag)
     // ─────────────────────────────────────────────────────────────
 
