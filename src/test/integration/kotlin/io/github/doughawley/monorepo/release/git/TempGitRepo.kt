@@ -69,6 +69,12 @@ class TempGitRepo {
         return output.isNotEmpty()
     }
 
+    fun addWorktree(branch: String): File {
+        val worktreeDir = File(tempDir, "worktree-${branch.replace("/", "-")}")
+        runGit(localDir, "worktree", "add", worktreeDir.absolutePath, branch)
+        return worktreeDir
+    }
+
     // --- Working tree helpers ---
 
     fun createUntrackedFile(name: String) {

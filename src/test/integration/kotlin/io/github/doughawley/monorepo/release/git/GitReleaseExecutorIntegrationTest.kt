@@ -261,6 +261,16 @@ class GitReleaseExecutorIntegrationTest : FunSpec({
         executor().branchExistsLocally("release/app/v1.0.x") shouldBe false
     }
 
+    test("branchExistsLocally returns true for a branch checked out in another worktree") {
+        // given: issue #213 — git branch --list marks a branch checked out in a linked
+        // worktree with '+ ' rather than '* ', which only the current worktree's branch gets
+        executor().createBranchLocally("release/app/v1.0.x")
+        repoListener.repo.addWorktree("release/app/v1.0.x")
+
+        // when / then
+        executor().branchExistsLocally("release/app/v1.0.x") shouldBe true
+    }
+
     // pushBranchesAtomically
 
     test("pushBranchesAtomically pushes all branches to remote in one operation") {
