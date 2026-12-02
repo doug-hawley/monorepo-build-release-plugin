@@ -9,6 +9,7 @@ import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.collections.shouldNotContain
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
+import io.kotest.matchers.string.shouldNotContain
 import org.gradle.testkit.runner.TaskOutcome
 
 /**
@@ -307,6 +308,42 @@ class PrintChangedFunctionalTest : FunSpec({
         result.task(":printChanged")?.outcome shouldBe TaskOutcome.SUCCESS
         result.output shouldContain "Change detection baseline: origin/main ("
         result.output shouldContain "Changed projects (since origin/main @"
+    }
+
+    // --- Root-level build configuration (issue #205) ---
+    // printChanged's report is derived from the dependency graph alone, independent of the
+    // affected-set buildChanged/releaseChanged actually use. When a root-level build-
+    // configuration change forces every project to be affected, the report says so explicitly
+    // instead of understating what will actually be built/released.
+
+    test("printChanged notes that all projects are affected when a root-level version catalog changes") {
+        // given
+        val project = testProjectListener.createStandardProject()
+        project.createNewFile("gradle/libs.versions.toml", "[versions]\nfoo = \"1.0.0\"\n")
+        project.commitAll("Bump a library version in the catalog")
+
+        // when
+        val result = project.runTask("printChanged")
+
+        // then
+        result.task(":printChanged")?.outcome shouldBe TaskOutcome.SUCCESS
+        result.output shouldContain "Root-level build configuration changed"
+        result.output shouldContain "all 6 project(s) will be treated as affected"
+    }
+
+    test("printChanged omits the all-affected note when a non-build root file changes") {
+        // given
+        val project = testProjectListener.createStandardProject()
+        project.createNewFile("README.md", "# Test Project\n")
+        project.commitAll("Update README")
+
+        // when
+        val result = project.runTask("printChanged")
+
+        // then: root shows as changed (cosmetic), but no all-affected note
+        result.task(":printChanged")?.outcome shouldBe TaskOutcome.SUCCESS
+        result.output shouldContain ": (root)"
+        result.output shouldNotContain "Root-level build configuration changed"
     }
 
     // --- Cross-Gradle-version project dependency resolution ---

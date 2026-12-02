@@ -33,6 +33,17 @@ open class MonorepoBuildExtension {
     var excludePatterns: List<String> = listOf()
 
     /**
+     * Additional patterns (beyond the plugin's built-in default list of Gradle build-configuration
+     * files — settings.gradle(.kts), the root build.gradle(.kts), gradle.properties,
+     * gradle/libs.versions.toml, files under buildSrc, and files under gradle/wrapper) for
+     * root-level files that should cause every project to be treated as affected.
+     *
+     * Use this for non-standard setups: a composite-build convention-plugin directory other than
+     * buildSrc, an additional version catalog, etc.
+     */
+    var additionalRootAffectsAllPatterns: List<String> = listOf()
+
+    /**
      * The ref that was actually used for change detection, or null when no baseline exists
      * (all projects treated as changed). Set internally after ref resolution.
      *

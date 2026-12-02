@@ -361,6 +361,55 @@ class BuildChangedFunctionalTest : FunSpec({
     }
 
     // ─────────────────────────────────────────────────────────────
+    // Root-level build configuration (issue #205)
+    //
+    // Files outside any subproject directory map to the root project (":"). Previously this
+    // bucket was always dropped from the affected set, so a root-level build-configuration
+    // change (e.g. a version-catalog bump) never built or released anything. Now, a root-level
+    // file matching RootChangeImpactResolver's allow-list of Gradle build-configuration files
+    // marks every project as affected; other root-level files (README, CI config, etc.) remain
+    // cosmetic-only, exactly as before.
+    // ─────────────────────────────────────────────────────────────
+
+    test("buildChanged builds every project when a root-level version catalog changes") {
+        // given
+        val project = testProjectListener.createStandardProject()
+        project.createNewFile("gradle/libs.versions.toml", "[versions]\nfoo = \"1.0.0\"\n")
+        project.commitAll("Bump a library version in the catalog")
+
+        // when
+        val result = project.runTask("buildChanged")
+
+        // then
+        result.task(":buildChanged")?.outcome shouldBe TaskOutcome.SUCCESS
+        result.output shouldContain "Root-level build configuration changed"
+        val builtProjects = result.extractBuiltProjects()
+        builtProjects shouldContainAll setOf(
+            Projects.PLATFORM,
+            Projects.COMMON_LIB,
+            Projects.MODULE1,
+            Projects.MODULE2,
+            Projects.APP1,
+            Projects.APP2
+        )
+    }
+
+    test("buildChanged builds nothing extra when a non-build root file changes") {
+        // given
+        val project = testProjectListener.createStandardProject()
+        project.createNewFile("README.md", "# Test Project\n")
+        project.commitAll("Update README")
+
+        // when
+        val result = project.runTask("buildChanged")
+
+        // then: README is not on the allow-list, so this behaves exactly as before — nothing built
+        result.task(":buildChanged")?.outcome shouldBe TaskOutcome.SUCCESS
+        result.output shouldContain "No projects have changed - nothing to build"
+        result.extractExecutedBuildTasks().shouldBeEmpty()
+    }
+
+    // ─────────────────────────────────────────────────────────────
     // Remote branch fetch (CI scenario)
     // ─────────────────────────────────────────────────────────────
 
