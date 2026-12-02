@@ -27,8 +27,12 @@ data class SemanticVersion(
     }
 
     companion object {
+        /**
+         * Parses "major.minor.patch", optionally prefixed with a single "v" (e.g. "1.2.3" or
+         * "v1.2.3"). Returns null for anything else, including a second "v" (e.g. "vv1.2.3").
+         */
         fun parse(raw: String): SemanticVersion? {
-            val cleaned = raw.trimStart('v')
+            val cleaned = raw.removePrefix("v")
             val parts = cleaned.split(".")
             if (parts.size != 3) return null
             val major = parts[0].toIntOrNull() ?: return null

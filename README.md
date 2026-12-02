@@ -421,7 +421,7 @@ Applied per subproject to opt in to release management.
 |----------|------|---------|-------------|
 | `enabled` | Boolean | `false` | Whether this subproject participates in releases |
 | `tagPrefix` | String? | `null` | Override the auto-derived tag prefix (default derives from Gradle path: `:api:core` → `api/core`) |
-| `minimumVersion` | String? | `null` | Version floor for adoption scenarios (e.g., `"2.4.0"`). When set, the plugin treats this as the baseline if no higher plugin-managed tags exist. Must be a valid semver string. |
+| `minimumVersion` | String? | `null` | Version floor for adoption scenarios (e.g., `"2.4.0"`). When set, the plugin treats this as the baseline if no higher plugin-managed tags exist. Must be a valid semver string, optionally prefixed with `v` (e.g. `2.4.0` or `v2.4.0`). |
 
 ### Gradle Properties
 
