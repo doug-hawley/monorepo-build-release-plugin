@@ -104,7 +104,7 @@ monorepoProject {
 }
 ```
 
-The tag prefix is derived automatically from the Gradle path (`:api:core` → `api-core`). Override it if needed:
+The tag prefix is derived automatically from the Gradle path (`:api:core` → `api/core`). Override it if needed:
 
 ```kotlin
 monorepoProject {
@@ -419,7 +419,7 @@ Applied per subproject to opt in to release management.
 | Property | Type | Default | Description |
 |----------|------|---------|-------------|
 | `enabled` | Boolean | `false` | Whether this subproject participates in releases |
-| `tagPrefix` | String? | `null` | Override the auto-derived tag prefix (default derives from Gradle path: `:api:core` → `api-core`) |
+| `tagPrefix` | String? | `null` | Override the auto-derived tag prefix (default derives from Gradle path: `:api:core` → `api/core`) |
 | `minimumVersion` | String? | `null` | Version floor for adoption scenarios (e.g., `"2.4.0"`). When set, the plugin treats this as the baseline if no higher plugin-managed tags exist. Must be a valid semver string. |
 
 ### Gradle Properties
