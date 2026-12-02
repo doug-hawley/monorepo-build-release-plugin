@@ -108,7 +108,7 @@ class GitReleaseExecutor(
         if (!result.success) {
             throw GradleException("Failed to list local branches: ${result.errorOutput}")
         }
-        return result.output.any { it.trim().removePrefix("* ") == branch }
+        return result.output.any { it.trim().removePrefix("* ").removePrefix("+ ") == branch }
     }
 
 }

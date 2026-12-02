@@ -294,6 +294,15 @@ class GitReleaseExecutorTest : FunSpec({
         releaseExecutor.branchExistsLocally("release/app/v0.1.x") shouldBe true
     }
 
+    test("branchExistsLocally returns true when branch is checked out in another worktree") {
+        // given: git branch --list marks a branch checked out in a linked worktree with '+ '
+        every { executor.execute(rootDir, "branch", "--list", "release/app/v0.1.x") } returns
+            CommandResult(success = true, output = listOf("+ release/app/v0.1.x"), exitCode = 0)
+
+        // when / then
+        releaseExecutor.branchExistsLocally("release/app/v0.1.x") shouldBe true
+    }
+
     test("branchExistsLocally returns false when output is empty") {
         // given
         every { executor.execute(rootDir, "branch", "--list", "release/app/v0.1.x") } returns
