@@ -23,6 +23,9 @@ class SemanticVersionTest : FunSpec({
         withData(
             nameFn = { it.ifEmpty { "(empty string)" } },
             "not-a-version", "1.2", "1.2.3.4", "", "a.b.c",
+            // issue #214: trimStart('v') used to strip every leading 'v', silently
+            // misreading "vv1.2.3" as "1.2.3" instead of rejecting it.
+            "vv1.2.3", "vv", "v",
         ) { input ->
             SemanticVersion.parse(input).shouldBeNull()
         }

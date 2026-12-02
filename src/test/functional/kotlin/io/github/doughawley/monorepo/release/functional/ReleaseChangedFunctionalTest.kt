@@ -555,6 +555,41 @@ class ReleaseChangedFunctionalTest : FunSpec({
         result.output shouldContain "Invalid minimumVersion 'not-a-version'"
     }
 
+    test("fails with clear error when minimumVersion has a doubled 'v' prefix") {
+        // given: issue #214 — "vv2.4.0" used to be silently misread as "2.4.0" instead of rejected
+        val project = StandardReleaseTestProject.createAndInitialize(testListener.getTestProjectDir())
+        val appBuild = java.io.File(project.projectDir, "app/build.gradle.kts")
+        appBuild.writeText(
+            """
+            monorepoProject {
+                release {
+                    enabled = true
+                    minimumVersion = "vv2.4.0"
+                }
+            }
+
+            tasks.register("build") {
+                doLast {
+                    val libsDir = layout.buildDirectory.dir("libs").get().asFile
+                    libsDir.mkdirs()
+                    java.io.File(libsDir, "${'$'}{project.name}.jar").writeText("built artifact")
+                }
+            }
+            """.trimIndent()
+        )
+        project.commitAll("Set minimumVersion with doubled v prefix")
+        project.createTag("monorepo/last-successful-build")
+        project.pushTag("monorepo/last-successful-build")
+        project.modifyFile("app/src/main/kotlin/com/example/App.kt", "changed")
+        project.commitAll("Change app")
+
+        // when
+        val result = project.runTaskAndFail("releaseChanged")
+
+        // then
+        result.output shouldContain "Invalid minimumVersion 'vv2.4.0'"
+    }
+
     // ─────────────────────────────────────────────────────────────
     // All disabled
     // ─────────────────────────────────────────────────────────────
